@@ -199,3 +199,385 @@ function listen() {
 
 </body>
 </html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PRANX AI 2.0</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ background:#07152e;
+ color:white;
+ font-family:Arial,sans-serif;
+}
+
+header{
+ padding:22px;
+ text-align:center;
+ background:#10264b;
+ border-bottom:1px solid #d5ae55;
+}
+
+header h1{
+ color:#e7c46b;
+ margin:0;
+ letter-spacing:2px;
+}
+
+header p{
+ color:#c8d4e8;
+ margin:7px 0 0;
+}
+
+.badge{
+ color:#e7c46b;
+ font-size:12px;
+}
+
+#chat{
+ height:calc(100dvh - 220px);
+ overflow-y:auto;
+ padding:16px;
+}
+
+.message{
+ padding:13px;
+ border-radius:15px;
+ margin:12px 0;
+ max-width:88%;
+ line-height:1.5;
+ white-space:pre-wrap;
+ overflow-wrap:anywhere;
+}
+
+.user{
+ background:#183d70;
+ margin-left:auto;
+ border:1px solid #3972b7;
+}
+
+.bot{
+ background:#132747;
+ border:1px solid #b99645;
+}
+
+.controls{
+ position:fixed;
+ bottom:0;
+ left:0;
+ width:100%;
+ padding:13px;
+ background:#10264b;
+ border-top:1px solid #d5ae55;
+}
+
+.row{
+ display:flex;
+ gap:8px;
+}
+
+input{
+ flex:1;
+ min-width:0;
+ padding:14px;
+ border-radius:12px;
+ border:1px solid #c8a34c;
+ background:#07152e;
+ color:white;
+ font-size:16px;
+}
+
+button,select{
+ border:1px solid #e3c16c;
+ background:#c39a3e;
+ color:#07152e;
+ padding:12px;
+ border-radius:10px;
+ font-weight:bold;
+}
+
+button:disabled{
+ opacity:.5;
+}
+
+.tools{
+ display:flex;
+ justify-content:space-between;
+ margin-bottom:10px;
+ gap:8px;
+}
+
+select{
+ max-width:140px;
+}
+
+#status{
+ text-align:center;
+ color:#e7c46b;
+ font-size:12px;
+ margin-top:9px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>PRANX AI</h1>
+<p>Meet TANU – Your Personal AI Assistant</p>
+<div class="badge">VERSION 2.0 | BLUE & GOLD EDITION</div>
+</header>
+
+<div id="chat">
+<div class="message bot">
+Hello! 👋 I am Tanu.
+
+Welcome to PRANX AI 2.0.
+
+Ask me anything in Hindi or English!
+</div>
+</div>
+
+<div class="controls">
+
+<div class="tools">
+<select id="language">
+<option value="en-IN">English</option>
+<option value="hi-IN">Hindi</option>
+</select>
+
+<button onclick="clearChat()">Clear Chat</button>
+<button onclick="toggleVoice()" id="voiceBtn">
+🔊 Voice ON
+</button>
+</div>
+
+<div class="row">
+<input id="input"
+placeholder="Ask Tanu anything..."
+autocomplete="off">
+
+<button onclick="sendMessage()" id="sendBtn">
+➤
+</button>
+
+<button onclick="listen()">🎙️</button>
+</div>
+
+<div id="status">TANU is ready ✨</div>
+
+</div>
+
+<script>
+
+const API_URL =
+"https://YOUR-WORKER-SUBDOMAIN.workers.dev/api/chat";
+
+const chat = document.getElementById("chat");
+const input = document.getElementById("input");
+const status = document.getElementById("status");
+
+let history = [];
+let voiceEnabled = true;
+let busy = false;
+
+function addMessage(text,type){
+ const div=document.createElement("div");
+ div.className="message "+type;
+ div.textContent=text;
+ chat.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
+ return div;
+}
+
+function speak(text){
+ if(!voiceEnabled || !window.speechSynthesis) return;
+
+ speechSynthesis.cancel();
+
+ const speech=new SpeechSynthesisUtterance(text);
+ speech.lang=document.getElementById("language").value;
+ speech.rate=0.95;
+
+ const voices=speechSynthesis.getVoices();
+
+ const preferred=voices.find(v =>
+ speech.lang.startsWith("hi")
+ ? v.lang.startsWith("hi")
+ : v.lang.startsWith("en-IN")
+ );
+
+ if(preferred) speech.voice=preferred;
+
+ speechSynthesis.speak(speech);
+}
+
+async function sendMessage(){
+
+ const text=input.value.trim();
+
+ if(!text || busy) return;
+
+ if(API_URL.includes("YOUR-WORKER-SUBDOMAIN")){
+   status.textContent="Backend URL not configured.";
+   return;
+ }
+
+ addMessage(text,"user");
+ input.value="";
+
+ history.push({
+   role:"user",
+   text:text
+ });
+
+ history=history.slice(-12);
+
+ busy=true;
+ document.getElementById("sendBtn").disabled=true;
+ status.textContent="Tanu is thinking... ✨";
+
+ const loading=addMessage("Thinking...","bot");
+
+ try{
+
+ const response=await fetch(API_URL,{
+   method:"POST",
+   headers:{
+     "Content-Type":"application/json"
+   },
+   body:JSON.stringify({
+     messages:history
+   })
+ });
+
+ const data=await response.json();
+
+ if(!response.ok){
+   throw new Error(data.error || "Request failed");
+ }
+
+ loading.textContent=data.reply;
+
+ history.push({
+   role:"model",
+   text:data.reply
+ });
+
+ localStorage.setItem(
+   "pranx-history",
+   JSON.stringify(history)
+ );
+
+ speak(data.reply);
+
+ status.textContent="TANU is ready ✨";
+
+ }catch(error){
+
+ loading.textContent=
+ "Sorry! I could not connect to my AI brain. Please check the backend settings.";
+
+ status.textContent="Connection problem.";
+
+ console.error(error);
+
+ }finally{
+
+ busy=false;
+ document.getElementById("sendBtn").disabled=false;
+
+ }
+}
+
+function toggleVoice(){
+
+ voiceEnabled=!voiceEnabled;
+
+ document.getElementById("voiceBtn").textContent=
+ voiceEnabled?"🔊 Voice ON":"🔇 Voice OFF";
+
+ if(!voiceEnabled && window.speechSynthesis){
+ speechSynthesis.cancel();
+ }
+
+}
+
+function clearChat(){
+
+ if(!confirm("Clear conversation history?")) return;
+
+ history=[];
+ localStorage.removeItem("pranx-history");
+
+ chat.innerHTML=
+ '<div class="message bot">Hello! I am Tanu. How can I help you?</div>';
+
+}
+
+function listen(){
+
+ const SpeechRecognition=
+ window.SpeechRecognition ||
+ window.webkitSpeechRecognition;
+
+ if(!SpeechRecognition){
+ alert("Speech recognition is not supported in this browser.");
+ return;
+ }
+
+ const recognition=new SpeechRecognition();
+
+ recognition.lang=document.getElementById("language").value;
+ recognition.interimResults=false;
+
+ status.textContent="Listening... 🎙️";
+
+ recognition.onresult=function(event){
+ input.value=event.results[0][0].transcript;
+ sendMessage();
+ };
+
+ recognition.onerror=function(){
+ status.textContent="Microphone error. Check permissions.";
+ };
+
+ recognition.onend=function(){
+ if(!busy) status.textContent="TANU is ready ✨";
+ };
+
+ recognition.start();
+
+}
+
+input.addEventListener("keydown",function(event){
+ if(event.key==="Enter") sendMessage();
+});
+
+window.addEventListener("load",function(){
+
+ const saved=JSON.parse(
+ localStorage.getItem("pranx-history")||"[]"
+ );
+
+ history=saved.slice(-12);
+
+ history.forEach(m=>{
+ addMessage(
+ m.text,
+ m.role==="user"?"user":"bot"
+ );
+ });
+
+});
+
+</script>
+
+</body>
+</html>
