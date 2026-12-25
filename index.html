@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRANX AI Assistant</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #101020;
+  color: white;
+}
+
+header {
+  background: #191932;
+  padding: 22px;
+  text-align: center;
+  font-size: 24px;
+  font-weight: bold;
+  color: #a78bfa;
+}
+
+#chat {
+  height: 65vh;
+  overflow-y: auto;
+  padding: 15px;
+}
+
+.message {
+  padding: 12px;
+  margin: 12px 0;
+  border-radius: 12px;
+  max-width: 85%;
+  line-height: 1.5;
+}
+
+.user {
+  background: #6845d9;
+  margin-left: auto;
+}
+
+.bot {
+  background: #292944;
+  margin-right: auto;
+}
+
+.controls {
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  padding: 15px;
+  background: #191932;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 10px;
+  border: none;
+  font-size: 16px;
+}
+
+button {
+  border: none;
+  border-radius: 10px;
+  padding: 12px;
+  background: #7950ed;
+  color: white;
+  font-size: 16px;
+}
+
+#status {
+  text-align: center;
+  color: #aaa;
+  font-size: 12px;
+  margin-top: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<header>🤖 PRANX AI</header>
+
+<div id="chat">
+  <div class="message bot">
+    Hello! 👋 I am PRANX AI Assistant.
+    <br>How can I help you today?
+  </div>
+</div>
+
+<div class="controls">
+  <div class="row">
+    <input id="input" placeholder="Ask PRANX anything...">
+    <button onclick="sendMessage()">➤</button>
+    <button onclick="listen()">🎙️</button>
+  </div>
+  <div id="status">Your personal assistant</div>
+</div>
+
+<script>
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+
+  let voice = new SpeechSynthesisUtterance(text);
+  voice.lang = "en-IN";
+  voice.rate = 1;
+  speechSynthesis.speak(voice);
+}
+
+function sendMessage() {
+  let input = document.getElementById("input");
+  let text = input.value.trim();
+
+  if (!text) return;
+
+  addMessage(text, "user");
+  input.value = "";
+
+  let reply = "Hello! I am PRANX AI. I am your personal assistant. My AI brain is coming soon!";
+
+  if (text.toLowerCase().includes("hello")) {
+    reply = "Hello! Welcome to PRANX AI.";
+  } else if (text.toLowerCase().includes("your name")) {
+    reply = "My name is PRANX AI Assistant.";
+  } else if (text.toLowerCase().includes("time")) {
+    reply = "Your current time is " + new Date().toLocaleTimeString();
+  } else if (text.toLowerCase().includes("date")) {
+    reply = "Today's date is " + new Date().toLocaleDateString();
+  }
+
+  setTimeout(() => {
+    addMessage(reply, "bot");
+    speak(reply);
+  }, 500);
+}
+
+function addMessage(text, type) {
+  let chat = document.getElementById("chat");
+  let message = document.createElement("div");
+
+  message.className = "message " + type;
+  message.textContent = text;
+
+  chat.appendChild(message);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function listen() {
+  const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    alert("Voice recognition is not supported in this browser.");
+    return;
+  }
+
+  let recognition = new SpeechRecognition();
+  recognition.lang = "en-IN";
+
+  document.getElementById("status").textContent =
+    "Listening... Speak now";
+
+  recognition.onresult = function(event) {
+    document.getElementById("input").value =
+      event.results[0][0].transcript;
+
+    document.getElementById("status").textContent =
+      "Voice captured!";
+    sendMessage();
+  };
+
+  recognition.onerror = function() {
+    document.getElementById("status").textContent =
+      "Voice recognition error.";
+  };
+
+  recognition.onend = function() {
+    document.getElementById("status").textContent =
+      "Your personal assistant";
+  };
+
+  recognition.start();
+}
+</script>
+
+</body>
+</html>
